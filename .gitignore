@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.python
+.pytest_cache/
+
+# Environments
+.env
+.venv/
+env/
+venv/
+
+# Database / Postgres
+*.sqlite3
+*.pg_dump
+data/
+volumes/
+
+# Documentação
+PRD.md
+Spec.md
+TaskList.md
