@@ -7,9 +7,11 @@ Criar e documentar um schema PostgreSQL completo, normalizado e pronto para prod
 
 ## Decisões de Modelagem e Arquitetura de Dados
 
+8 tabelas do schema (categorias, clientes, produtos, estoque, pedidos, itens_pedido, pagamentos, movimentacoes_estoque).
+
 ### Decisão de Design: Preço Histórico Congelado
 
-Na tabela `itens_pedido`, a coluna `preco_unitario` armazena o valor do produto no exato momento da venda. Embora pareça uma redundância em relação a `produtos.preco`, essa abordagem é um requisito de negócio essencial que **não viola a 3FN** pelos seguintes motivos:
+Na tabela `itens_pedido`, a coluna `preco_unitario` armazena o valor do produto no exato momento da venda. Embora pareça uma redundância em relação a `produtos.preco`, essa abordagem é um requisito de negócio essencial que **não viola a 3FN(terceira forma normal)** pelos seguintes motivos:
 
 * **Integridade Financeira:** O preço de um produto flutua com o tempo (descontos, inflação). Congelar o valor no item garante que o faturamento passado não mude retroativamente quando a tabela de produtos for atualizada.
 * **Dependência Temporal:** O preço final praticado pertence ao contexto do fechamento da compra, sendo um atributo do relacionamento entre o pedido e o produto.
