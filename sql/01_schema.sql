@@ -1,115 +1,92 @@
--- ============================================================================
--- Schema do Banco de Dados E-commerce
--- PostgreSQL 16+
--- ============================================================================
+-- Limpa tabelas antigas caso existam (ordem inversa de dependência)
+DROP TABLE IF EXISTS movimentacoes_estoque CASCADE;
+DROP TABLE IF EXISTS pagamentos CASCADE;
+DROP TABLE IF EXISTS itens_pedido CASCADE;
+DROP TABLE IF EXISTS pedidos CASCADE;
+DROP TABLE IF EXISTS estoque CASCADE;
+DROP TABLE IF EXISTS produtos CASCADE;
+DROP TABLE IF EXISTS clientes CASCADE;
+DROP TABLE IF EXISTS categorias CASCADE;
 
--- 1. Tabela de Categorias
+-- 1. Categorias
 CREATE TABLE categorias (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(60) NOT NULL UNIQUE,
-    descricao VARCHAR(255) NULL
+    categoria_id SERIAL PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL UNIQUE,
+    descricao TEXT
 );
 
--- 2. Tabela de Clientes
+-- 2. Clientes
 CREATE TABLE clientes (
-    id SERIAL PRIMARY KEY,
-    nome VARCHAR(120) NOT NULL,
-    email VARCHAR(120) NOT NULL UNIQUE,
-    cidade VARCHAR(80) NULL,
-    estado CHAR(2) NULL,
-    data_cadastro DATE NOT NULL DEFAULT CURRENT_DATE
+    cliente_id SERIAL PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    cpf VARCHAR(14) NOT NULL UNIQUE,
+    telefone VARCHAR(20),
+    data_cadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    cidade VARCHAR(100) NOT NULL,
+    estado VARCHAR(2) NOT NULL
 );
 
--- 3. Tabela de Produtos
+-- 3. Produtos
 CREATE TABLE produtos (
-    id SERIAL PRIMARY KEY,
-    sku VARCHAR(20) NOT NULL UNIQUE,
-    nome VARCHAR(120) NOT NULL,
-    categoria_id INTEGER NOT NULL,
-    preco NUMERIC(10,2) NOT NULL,
-    ativo BOOLEAN NOT NULL DEFAULT TRUE,
-    
-    CONSTRAINT fk_produtos_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id),
-    CONSTRAINT chk_produtos_preco CHECK (preco >= 0)
+    produto_id SERIAL PRIMARY KEY,
+    categoria_id INT NOT NULL REFERENCES categorias(categoria_id),
+    nome VARCHAR(150) NOT NULL,
+    descricao TEXT,
+    preco DECIMAL(10, 2) NOT NULL CHECK (preco > 0),
+    ativo BOOLEAN DEFAULT TRUE NOT NULL,
+    data_cadastro TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
--- 4. Tabela de Estoque (Relacionamento 1:1 com Produtos)
+-- 4. Estoque
 CREATE TABLE estoque (
-    produto_id INTEGER PRIMARY KEY,
-    quantidade INTEGER NOT NULL DEFAULT 0,
-    estoque_minimo INTEGER NOT NULL DEFAULT 5,
-    
-    CONSTRAINT fk_estoque_produto FOREIGN KEY (produto_id) REFERENCES produtos(id),
-    CONSTRAINT chk_estoque_quantidade CHECK (quantidade >= 0),
-    CONSTRAINT chk_estoque_minimo CHECK (estoque_minimo >= 0)
+    produto_id INT PRIMARY KEY REFERENCES produtos(produto_id) ON DELETE CASCADE,
+    quantidade INT NOT NULL CHECK (quantidade >= 0),
+    nivel_minimo INT DEFAULT 10 NOT NULL CHECK (nivel_minimo >= 0),
+    ultima_atualizacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
--- 5. Tabela de Movimentações de Estoque
-CREATE TABLE movimentacoes_estoque (
-    id SERIAL PRIMARY KEY,
-    produto_id INTEGER NOT NULL,
-    tipo VARCHAR(10) NOT NULL,
-    quantidade INTEGER NOT NULL,
-    data_mov TIMESTAMP NOT NULL DEFAULT NOW(),
-    
-    CONSTRAINT fk_movimentacoes_produto FOREIGN KEY (produto_id) REFERENCES produtos(id),
-    CONSTRAINT chk_movimentacoes_tipo CHECK (tipo IN ('ENTRADA', 'SAIDA')),
-    CONSTRAINT chk_movimentacoes_quantidade CHECK (quantidade > 0)
-);
-
--- 6. Tabela de Pedidos
+-- 5. Pedidos
 CREATE TABLE pedidos (
-    id SERIAL PRIMARY KEY,
-    cliente_id INTEGER NOT NULL,
-    data_pedido TIMESTAMP NOT NULL DEFAULT NOW(),
-    status VARCHAR(12) NOT NULL,
-    
-    CONSTRAINT fk_pedidos_cliente FOREIGN KEY (cliente_id) REFERENCES clientes(id),
-    CONSTRAINT chk_pedidos_status CHECK (status IN ('PENDENTE', 'PAGO', 'ENVIADO', 'ENTREGUE', 'CANCELADO'))
+    pedido_id SERIAL PRIMARY KEY,
+    cliente_id INT NOT NULL CONSTRAINT fk_pedidos_cliente REFERENCES clientes(cliente_id),
+    data_pedido TIMESTAMP NOT NULL,
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDENTE', 'PAGO', 'ENVIADO', 'ENTREGUE', 'CANCELADO')),
+    valor_total DECIMAL(10, 2) DEFAULT 0.00 NOT NULL CHECK (valor_total >= 0)
 );
 
--- 7. Tabela de Itens do Pedido (Relacionamento N:N entre Pedidos e Produtos)
+-- 6. Itens do Pedido
 CREATE TABLE itens_pedido (
-    id SERIAL PRIMARY KEY,
-    pedido_id INTEGER NOT NULL,
-    produto_id INTEGER NOT NULL,
-    quantidade INTEGER NOT NULL,
-    preco_unitario NUMERIC(10,2) NOT NULL,
-    
-    CONSTRAINT fk_itens_pedido_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE,
-    CONSTRAINT fk_itens_pedido_produto FOREIGN KEY (produto_id) REFERENCES produtos(id),
-    CONSTRAINT chk_itens_quantidade CHECK (quantidade > 0),
-    CONSTRAINT chk_itens_preco_unitario CHECK (preco_unitario >= 0),
-    CONSTRAINT uq_pedido_produto UNIQUE (pedido_id, produto_id)
+    item_id SERIAL PRIMARY KEY,
+    pedido_id INT NOT NULL REFERENCES pedidos(pedido_id) ON DELETE CASCADE,
+    produto_id INT NOT NULL REFERENCES produtos(produto_id),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    preco_unitario DECIMAL(10, 2) NOT NULL CHECK (preco_unitario > 0),
+    subtotal DECIMAL(10, 2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
 );
 
--- 8. Tabela de Pagamentos (Relacionamento 1:1 com Pedidos)
+-- 7. Pagamentos (Atente-se aos nomes das colunas)
 CREATE TABLE pagamentos (
-    id SERIAL PRIMARY KEY,
-    pedido_id INTEGER NOT NULL UNIQUE,
-    forma VARCHAR(15) NOT NULL,
-    valor NUMERIC(10,2) NOT NULL,
-    status VARCHAR(12) NOT NULL,
-    data_payment TIMESTAMP NULL,
-    
-    CONSTRAINT fk_pagamentos_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
-    CONSTRAINT chk_pagamentos_forma CHECK (forma IN ('PIX', 'CARTAO', 'BOLETO')),
-    CONSTRAINT chk_pagamentos_valor CHECK (valor >= 0),
-    CONSTRAINT chk_pagamentos_status CHECK (status IN ('APROVADO', 'RECUSADO', 'PENDENTE'))
+    pagamento_id SERIAL PRIMARY KEY,
+    pedido_id INT NOT NULL UNIQUE REFERENCES pedidos(pedido_id) ON DELETE CASCADE,
+    metodo VARCHAR(30) NOT NULL CHECK (metodo IN ('CARTAO_CREDITO', 'PIX', 'BOLETO')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDENTE', 'APROVADO', 'RECUSADO', 'ESTORNADO')),
+    data_pagamento TIMESTAMP,
+    valor DECIMAL(10, 2) NOT NULL CHECK (valor > 0)
 );
 
--- ============================================================================
--- CRIAÇÃO DOS ÍNDICES (Seção 4 da Spec)
--- ============================================================================
+-- 8. Movimentações de Estoque
+CREATE TABLE movimentacoes_estoque (
+    movimentacao_id SERIAL PRIMARY KEY,
+    produto_id INT NOT NULL REFERENCES produtos(produto_id),
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SAIDA')),
+    quantidade INT NOT NULL CHECK (quantidade > 0),
+    data_movimentacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    observacao VARCHAR(255)
+);
 
--- Acelera JOIN cliente -> pedidos e agregações por cliente
+-- Índices
 CREATE INDEX idx_pedidos_cliente ON pedidos(cliente_id);
-
--- Suporta queries de faturamento por período (agrupamento/filtro por data)
 CREATE INDEX idx_pedidos_data ON pedidos(data_pedido);
-
--- Acelera o ranking e a busca de produtos mais vendidos
-CREATE INDEX idx_itens_produto ON itens_pedido(produto_id);
-
--- Suporta agrupamento e filtros por categoria rápida de produtos
 CREATE INDEX idx_produtos_categoria ON produtos(categoria_id);
+CREATE INDEX idx_itens_pedido_pedido ON itens_pedido(pedido_id);
