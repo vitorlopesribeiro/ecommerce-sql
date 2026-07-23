@@ -1,18 +1,134 @@
-# ecommerce-sql-portfolio
+# E-commerce SQL
 
-Projeto de banco de dados SQL para um sistema de e-commerce, desenvolvido como portfólio de engenharia de dados.
+Projeto de portfólio para modelagem de banco de dados, geração de dados fictícios e análise de dados de um e-commerce utilizando **PostgreSQL**, **Docker** e **Python (Faker)**.
+
+## Visão Geral
+
+O projeto simula um banco de dados relacional de um e-commerce, abordando:
+
+- Modelagem relacional
+- Criação de tabelas, constraints e índices
+- Geração de massa de dados
+- Consultas SQL analíticas
+- SQL intermediário e avançado
+
+---
+
+## Estrutura do Projeto
+
+```text
+ecommerce-sql/
+├── diagrams/
+│   └── der.png
+├── scripts/
+│   └── generate_data.py
+├── sql/
+│   ├── 01_schema.sql
+│   ├── 02_seed.sql
+│   └── 03_queries/
+│       └── vendas.sql
+├── docker-compose.yml
+└── README.md
+```
+
+---
+
+## Modelagem
+
+### Preço congelado em `itens_pedido`
+
+A tabela `produtos` armazena o preço atual do catálogo, enquanto `itens_pedido.preco_unitario` registra o preço praticado no momento da compra.
+
+Essa abordagem preserva o histórico financeiro dos pedidos mesmo após alterações de preço, garantindo consistência para auditorias e relatórios.
+
+---
+
+## Queries Implementadas
+
+As consultas estão em `sql/03_queries/vendas.sql`.
+
+| Query | Descrição |
+|-------|-----------|
+| Q1 | Faturamento mensal com crescimento mês a mês utilizando `LAG()` |
+| Q2 | Top 10 produtos por quantidade vendida e receita |
+| Q3 | Ticket médio por pedido e por cliente utilizando Common Table Expression `WITH` |
+| Q7 | Faturamento por categoria de produtos |
+
+---
+
+## Tecnologias
+
+- PostgreSQL 16
+- Docker / Docker Compose
+- Python
+- Faker
+- DBeaver
+- VS Code
+
+---
+
+## Como Executar
+
+### 1. Subir o banco
+
+```bash
+docker compose up -d
+```
+
+### 2. Criar a estrutura
+
+Execute:
+
+```text
+sql/01_schema.sql
+```
+
+### 3. Popular o banco
+
+Utilize o script SQL:
+
+```text
+sql/02_seed.sql
+```
+
+ou gere novos dados:
+
+```bash
+python scripts/generate_data.py
+```
+
+### 4. Executar as consultas
+
+Abra:
+
+```text
+sql/03_queries/vendas.sql
+```
+
+e execute as queries no PostgreSQL.
+
+---
+
+## Conceitos Praticados
+
+- Modelagem Relacional
+- Chaves Primárias e Estrangeiras
+- Constraints e Índices
+- Joins
+- GROUP BY e HAVING
+- CTEs (`WITH`)
+- Window Functions
+- Agregações
+- Análise de vendas
+
+---
 
 ## Objetivo
-Criar e documentar um schema PostgreSQL completo, normalizado e pronto para produção, com exemplos de consultas e scripts de automação.
 
-## Decisões de Modelagem e Arquitetura de Dados
+Demonstrar conhecimentos em modelagem de banco de dados, PostgreSQL e SQL analítico por meio de um projeto que simula um cenário real de e-commerce.
 
-8 tabelas do schema (categorias, clientes, produtos, estoque, pedidos, itens_pedido, pagamentos, movimentacoes_estoque).
+---
 
-### Decisão de Design: Preço Histórico Congelado
+## Autor
 
-Na tabela `itens_pedido`, a coluna `preco_unitario` armazena o valor do produto no exato momento da venda. Embora pareça uma redundância em relação a `produtos.preco`, essa abordagem é um requisito de negócio essencial que **não viola a 3FN(terceira forma normal)** pelos seguintes motivos:
-
-* **Integridade Financeira:** O preço de um produto flutua com o tempo (descontos, inflação). Congelar o valor no item garante que o faturamento passado não mude retroativamente quando a tabela de produtos for atualizada.
-* **Dependência Temporal:** O preço final praticado pertence ao contexto do fechamento da compra, sendo um atributo do relacionamento entre o pedido e o produto.
-* **Auditabilidade:** Permite a reconstrução exata do carrinho de compras histórico para auditorias e relatórios analíticos confiáveis.
+**Vitor Lopes**

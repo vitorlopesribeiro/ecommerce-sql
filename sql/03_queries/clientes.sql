@@ -1,0 +1,1 @@
+--- Análises de perfil, ticket médio e taxa de recompra

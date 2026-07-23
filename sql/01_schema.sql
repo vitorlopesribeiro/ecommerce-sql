@@ -51,7 +51,7 @@ CREATE TABLE pedidos (
     pedido_id SERIAL PRIMARY KEY,
     cliente_id INT NOT NULL CONSTRAINT fk_pedidos_cliente REFERENCES clientes(cliente_id),
     data_pedido TIMESTAMP NOT NULL,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDENTE', 'PAGO', 'ENVIADO', 'ENTREGUE', 'CANCELADO')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDENTE', 'CONCLUIDO', 'CANCELADO')),
     valor_total DECIMAL(10, 2) DEFAULT 0.00 NOT NULL CHECK (valor_total >= 0)
 );
 

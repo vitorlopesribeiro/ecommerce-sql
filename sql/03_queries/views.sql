@@ -1,0 +1,1 @@
+--- Views reutilizáveis (vw_faturamento_mensal e vw_produto_vendas)

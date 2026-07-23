@@ -68,7 +68,7 @@ def generate_seed_sql():
     sql_lines.append("-- 5. Pedidos, Itens, Pagamentos e Movimentações")
     num_pedidos = 1200
     
-    status_opcoes = ['ENTREGUE', 'ENTREGUE', 'ENTREGUE', 'ENVIADO', 'PAGO', 'CANCELADO']
+    status_opcoes = ['CONCLUIDO', 'CONCLUIDO', 'CONCLUIDO','CONCLUIDO', 'CONCLUIDO', 'CONCLUIDO','PENDENTE', 'PENDENTE', 'PENDENTE','CANCELADO', 'CANCELADO']
     metodos_pag = ['CARTAO_CREDITO', 'PIX', 'BOLETO']
 
     for pedido_id in range(1, num_pedidos + 1):
@@ -95,7 +95,7 @@ def generate_seed_sql():
                 f"VALUES ({pedido_id}, {prod_id}, {qtd}, {preco_unit});"
             )
 
-            if status in ['ENTREGUE', 'ENVIADO', 'PAGO']:
+            if status in ['CONCLUIDO']:
                 sql_lines.append(
                     f"INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, data_movimentacao, observacao) "
                     f"VALUES ({prod_id}, 'SAIDA', {qtd}, '{data_ped.strftime('%Y-%m-%d %H:%M:%S')}', 'Venda referente ao pedido #{pedido_id}');"
@@ -106,7 +106,7 @@ def generate_seed_sql():
 
         if status != 'CANCELADO':
             metodo = random.choice(metodos_pag)
-            status_pag = 'APROVADO' if status in ['ENTREGUE', 'ENVIADO', 'PAGO'] else 'PENDENTE'
+            status_pag = 'APROVADO' if status == 'CONCLUIDO' else 'PENDENTE'
             data_pag = data_ped + timedelta(minutes=random.randint(5, 120))
             
             sql_lines.append(
